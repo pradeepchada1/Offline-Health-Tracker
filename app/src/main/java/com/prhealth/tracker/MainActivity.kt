@@ -27,8 +27,10 @@ import com.prhealth.tracker.sensors.StepCounterService
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-private val Blue = Color(0xFF1769AA)
-private val Ink = Color(0xFF172B4D)
+private val Blue = Color(0xFF2864E8)
+private val Ink = Color(0xFF17233D)
+private val Mint = Color(0xFF18A889)
+private val CanvasBg = Color(0xFFF4F7FC)
 
 class MainActivity : ComponentActivity() {
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -41,7 +43,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = lightColorScheme(primary = Blue, background = Color(0xFFF5F8FC), surface = Color.White)) {
+            MaterialTheme(colorScheme = lightColorScheme(primary = Blue, secondary = Mint, background = CanvasBg, surface = Color.White, onSurface = Ink)) {
                 TrackerApp(
                     start = {
                         val needed = mutableListOf<String>()
@@ -71,7 +73,7 @@ private fun TrackerApp(start: () -> Unit, stop: () -> Unit) {
     val lifestyle by dao.observeLifestyleRecords().collectAsStateWithLifecycle(emptyList())
 
     Scaffold(
-        containerColor = Color(0xFFF5F8FC),
+        containerColor = CanvasBg,
         topBar = {
             Surface(color = Color.White, shadowElevation = 2.dp) {
                 Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -85,11 +87,11 @@ private fun TrackerApp(start: () -> Unit, stop: () -> Unit) {
             }
         },
         bottomBar = {
-            NavigationBar(containerColor = Color.White) {
+            NavigationBar(containerColor = Color.White, tonalElevation = 8.dp) {
                 val names = listOf("Home", "Health", "Lifestyle", "Reports", "Settings")
                 val icons = listOf(Icons.Default.Home, Icons.Default.MonitorHeart, Icons.Default.WaterDrop, Icons.Default.BarChart, Icons.Default.Settings)
                 names.forEachIndexed { index, name ->
-                    NavigationBarItem(selected = page == name, onClick = { page = name }, icon = { Icon(icons[index], name) }, label = { Text(name) })
+                    NavigationBarItem(selected = page == name, onClick = { page = name }, icon = { Icon(icons[index], name) }, label = { Text(name, fontWeight = if (page == name) FontWeight.Bold else FontWeight.Normal) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Blue, selectedTextColor = Blue, indicatorColor = Blue.copy(alpha = .10f), unselectedIconColor = Color(0xFF8995A9), unselectedTextColor = Color(0xFF8995A9)))
                 }
             }
         }
@@ -106,40 +108,122 @@ private fun TrackerApp(start: () -> Unit, stop: () -> Unit) {
 
 @Composable
 private fun HomePage(modifier: Modifier, day: DailyActivity?, start: () -> Unit, stop: () -> Unit, navigate: (String) -> Unit) {
-    LazyColumn(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+    val steps = day?.steps ?: 0
+    val goal = 8000
+    val progress = (steps.toFloat() / goal).coerceIn(0f, 1f)
+    LazyColumn(modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(17.dp), contentPadding = PaddingValues(top = 22.dp, bottom = 24.dp)) {
         item {
-            Text(LocalDate.now().toString(), color = Color.Gray)
-            Text("Your daily activity", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Ink)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM")), color = Blue, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Text("Your wellness", color = Ink, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text("A healthier day starts with small steps.", color = Color(0xFF7C899F), style = MaterialTheme.typography.bodySmall)
+                }
+                Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
+                    Icon(Icons.Default.Favorite, null, tint = Blue, modifier = Modifier.padding(13.dp).size(23.dp))
+                }
+            }
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Blue), shape = RoundedCornerShape(24.dp)) {
-                Column(Modifier.fillMaxWidth().padding(22.dp)) {
-                    Text("TODAY'S STEPS", color = Color.White.copy(alpha = .8f), fontWeight = FontWeight.SemiBold)
-                    Text("%,d".format(day?.steps ?: 0), style = MaterialTheme.typography.displayMedium, color = Color.White, fontWeight = FontWeight.Bold)
+            Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF1745B5))) {
+                Box {
+                    androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                        drawCircle(Color.White.copy(alpha = .05f), radius = size.width * .42f, center = Offset(size.width, 0f))
+                        drawCircle(Color.White.copy(alpha = .04f), radius = size.width * .28f, center = Offset(size.width * .9f, size.height))
+                    }
+                    Column(Modifier.fillMaxWidth().padding(21.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.DirectionsWalk, null, tint = Color.White.copy(alpha = .85f), modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("TODAY'S ACTIVITY", color = Color.White.copy(alpha = .85f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, letterSpacing = 1.sp)
+                            Spacer(Modifier.weight(1f))
+                            Text("LIVE SUMMARY", color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.background(Color.White.copy(alpha = .15f), RoundedCornerShape(20.dp)).padding(horizontal = 9.dp, vertical = 5.dp))
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("%,d".format(steps), color = Color.White, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+                                Text("steps completed", color = Color.White.copy(alpha = .78f))
+                            }
+                            Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
+                                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                                    drawArc(Color.White.copy(alpha = .2f), -90f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(8.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                                    drawArc(Color.White, -90f, 360f * progress, false, style = androidx.compose.ui.graphics.drawscope.Stroke(8.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text("%d%%".format((progress * 100).toInt()), color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                                    Text("of goal", color = Color.White.copy(alpha = .7f), style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                        Box(Modifier.fillMaxWidth().height(6.dp).background(Color.White.copy(alpha = .2f), CircleShape)) {
+                            Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Color.White, CircleShape))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column { Text("%.2f km".format(day?.distanceKm ?: 0.0), color = Color.White, fontWeight = FontWeight.Bold); Text("Distance", color = Color.White.copy(alpha = .7f), style = MaterialTheme.typography.labelSmall) }
+                            Column { Text("%d kcal".format(day?.calories ?: 0), color = Color.White, fontWeight = FontWeight.Bold); Text("Calories", color = Color.White.copy(alpha = .7f), style = MaterialTheme.typography.labelSmall) }
+                            Column { Text("%,d".format(kotlin.math.max(0, goal - steps)), color = Color.White, fontWeight = FontWeight.Bold); Text("To goal", color = Color.White.copy(alpha = .7f), style = MaterialTheme.typography.labelSmall) }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Button(onClick = start, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF1745B5)), shape = RoundedCornerShape(13.dp)) { Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(4.dp)); Text("Start tracking") }
+                            OutlinedButton(onClick = stop, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White), shape = RoundedCornerShape(13.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .5f))) { Text("Stop") }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Your health space", color = Ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Explore", color = Blue, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                Card(onClick = { navigate("Health") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(21.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(38.dp).background(Blue.copy(alpha = .10f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.MonitorHeart, null, tint = Blue) }
+                        Text("Health readings", color = Ink, fontWeight = FontWeight.Bold)
+                        Text("BP • Heart rate • SpO₂", color = Color(0xFF7C899F), style = MaterialTheme.typography.labelSmall)
+                        Text("Add reading  →", color = Blue, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Card(onClick = { navigate("Lifestyle") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(21.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(38.dp).background(Mint.copy(alpha = .11f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Spa, null, tint = Mint) }
+                        Text("Daily lifestyle", color = Ink, fontWeight = FontWeight.Bold)
+                        Text("Water • Sleep • Exercise", color = Color(0xFF7C899F), style = MaterialTheme.typography.labelSmall)
+                        Text("Log a habit  →", color = Mint, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Activity history", color = Ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("View reports  →", color = Blue, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable { navigate("Reports") })
+            }
+        }
+        item {
+            Card(shape = RoundedCornerShape(21.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(Modifier.padding(17.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column { Text("%.2f km".format(day?.distanceKm ?: 0.0), color = Color.White, fontWeight = FontWeight.Bold); Text("Distance", color = Color.White.copy(alpha = .8f)) }
-                        Column { Text("${day?.calories ?: 0} kcal", color = Color.White, fontWeight = FontWeight.Bold); Text("Estimated calories", color = Color.White.copy(alpha = .8f)) }
+                        Column { Text("Step tracker", color = Ink, fontWeight = FontWeight.Bold); Text("Your recent daily movement", color = Color(0xFF7C899F), style = MaterialTheme.typography.labelSmall) }
+                        Icon(Icons.Default.ShowChart, null, tint = Blue)
                     }
-                    Spacer(Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = start, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Blue)) { Text("Start tracking") }
-                        OutlinedButton(onClick = stop, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("Stop") }
-                    }
+                    Spacer(Modifier.height(13.dp))
+                    val recent = day?.steps ?: 0
+                    Text("%,d steps today".format(recent), color = Blue, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                    Text("Your activity history will build as you use step tracking.", color = Color(0xFF7C899F), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
-        item { Text("Quick access", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ink) }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Card(onClick = { navigate("Health") }, modifier = Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                    Column(Modifier.padding(16.dp)) { Icon(Icons.Default.MonitorHeart, null, tint = Blue); Text("Health readings", fontWeight = FontWeight.Bold); Text("BP, heart rate, weight", color = Color.Gray, style = MaterialTheme.typography.bodySmall) }
-                }
-                Card(onClick = { navigate("Lifestyle") }, modifier = Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                    Column(Modifier.padding(16.dp)) { Icon(Icons.Default.WaterDrop, null, tint = Blue); Text("Lifestyle", fontWeight = FontWeight.Bold); Text("Water, sleep, exercise", color = Color.Gray, style = MaterialTheme.typography.bodySmall) }
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Lock, null, tint = Mint, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(7.dp))
+                Text("Private by design • Your data stays on this device.", color = Color(0xFF7C899F), style = MaterialTheme.typography.labelSmall)
             }
         }
-        item { Text("Step tracking needs a compatible hardware sensor. Keep the ongoing notification enabled while tracking.", color = Color.Gray, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
