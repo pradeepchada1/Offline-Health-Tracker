@@ -143,6 +143,7 @@ private fun HomePage(modifier: Modifier, day: DailyActivity?, start: () -> Unit,
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HealthPage(modifier: Modifier, records: List<HealthRecord>, dao: HealthDao) {
     val scope = rememberCoroutineScope()
@@ -187,6 +188,7 @@ private fun HealthPage(modifier: Modifier, records: List<HealthRecord>, dao: Hea
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LifestylePage(modifier: Modifier, records: List<LifestyleRecord>, dao: HealthDao) {
     val scope = rememberCoroutineScope()
