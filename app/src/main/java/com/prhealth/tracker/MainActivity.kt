@@ -38,11 +38,49 @@ private val Mint = Color(0xFF18A889)
 private val CanvasBg = Color(0xFFF4F7FC)
 
 class MainActivity : ComponentActivity() {
-    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (Build.VERSION.SDK_INT < 29 || it[Manifest.permission.ACTIVITY_RECOGNITION] == true) {
-            val i = Intent(this, StepCounterService::class.java)
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
+    private var startAfterPermission = false
+
+    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        val activityGranted = Build.VERSION.SDK_INT < 29 ||
+            checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+        if (startAfterPermission && activityGranted) startStepService()
+        startAfterPermission = false
+    }
+
+    private fun missingPermissions(): Array<String> {
+        val needed = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= 29 &&
+            checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED
+        ) needed.add(Manifest.permission.ACTIVITY_RECOGNITION)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) needed.add(Manifest.permission.POST_NOTIFICATIONS)
+        return needed.toTypedArray()
+    }
+
+    private fun requestStartupPermissions() {
+        val needed = missingPermissions()
+        if (needed.isNotEmpty()) permissions.launch(needed)
+    }
+
+    private fun startTracking() {
+        val needed = missingPermissions()
+        val activityGranted = Build.VERSION.SDK_INT < 29 ||
+            checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+        if (!activityGranted) {
+            startAfterPermission = true
+            permissions.launch(needed)
+        } else {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) permissions.launch(needed)
+            startStepService()
         }
+    }
+
+    private fun startStepService() {
+        val i = Intent(this, StepCounterService::class.java)
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,16 +88,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Blue, secondary = Mint, background = CanvasBg, surface = Color.White, onSurface = Ink)) {
                 TrackerApp(
-                    start = {
-                        val needed = mutableListOf<String>()
-                        if (Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.ACTIVITY_RECOGNITION)
-                        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.POST_NOTIFICATIONS)
-                        if (needed.isEmpty()) {
-                            val i = Intent(this, StepCounterService::class.java)
-                            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
-                        } else permissions.launch(needed.toTypedArray())
-                    },
-                    stop = { stopService(Intent(this, StepCounterService::class.java)) }
+                    start = { startTracking() },
+                    stop = { stopService(Intent(this, StepCounterService::class.java)) },
+                    requestPermissions = { requestStartupPermissions() }
                 )
             }
         }
@@ -67,8 +98,9 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun TrackerApp(start: () -> Unit, stop: () -> Unit) {
+private fun TrackerApp(start: () -> Unit, stop: () -> Unit, requestPermissions: () -> Unit) {
     var page by remember { mutableStateOf("Home") }
+    LaunchedEffect(Unit) { requestPermissions() }
     val context = androidx.compose.ui.platform.LocalContext.current
     val dao = remember { HealthDatabase.get(context).healthDao() }
     val today = LocalDate.now().toString()
