@@ -59,8 +59,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestStartupPermissions() {
+        val activityGranted = Build.VERSION.SDK_INT < 29 ||
+            checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+        if (!activityGranted) {
+            startAfterPermission = true
+            permissions.launch(missingPermissions())
+            return
+        }
         val needed = missingPermissions()
         if (needed.isNotEmpty()) permissions.launch(needed)
+        startStepService()
     }
 
     private fun startTracking() {
