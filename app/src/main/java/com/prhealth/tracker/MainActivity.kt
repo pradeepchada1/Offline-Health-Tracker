@@ -32,10 +32,10 @@ import com.prhealth.tracker.sensors.StepCounterService
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-private val Blue = Color(0xFF2864E8)
-private val Ink = Color(0xFF17233D)
-private val Mint = Color(0xFF18A889)
-private val CanvasBg = Color(0xFFF4F7FC)
+private val Blue = Color(0xFF8067D8)
+private val Ink = Color(0xFF302A43)
+private val Mint = Color(0xFFB18CE8)
+private val CanvasBg = Color(0xFFF8F6FF)
 
 class MainActivity : ComponentActivity() {
     private var startAfterPermission = false
@@ -136,7 +136,7 @@ private fun TrackerApp(start: () -> Unit, stop: () -> Unit, requestPermissions: 
                 val names = listOf("Home", "Health", "Lifestyle", "Reports", "Settings")
                 val icons = listOf(Icons.Default.Home, Icons.Default.MonitorHeart, Icons.Default.WaterDrop, Icons.Default.BarChart, Icons.Default.Settings)
                 names.forEachIndexed { index, name ->
-                    NavigationBarItem(selected = page == name, onClick = { page = name }, icon = { Icon(icons[index], name) }, label = { Text(name, fontWeight = if (page == name) FontWeight.Bold else FontWeight.Normal) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Blue, selectedTextColor = Blue, indicatorColor = Blue.copy(alpha = .10f), unselectedIconColor = Color(0xFF8995A9), unselectedTextColor = Color(0xFF8995A9)))
+                    NavigationBarItem(selected = page == name, onClick = { page = name }, icon = { Icon(icons[index], name) }, label = { Text(name, fontWeight = if (page == name) FontWeight.Bold else FontWeight.Normal) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Blue, selectedTextColor = Blue, indicatorColor = Blue.copy(alpha = .10f), unselectedIconColor = Color(0xFFAAA2B8), unselectedTextColor = Color(0xFF8995A9)))
                 }
             }
         }
@@ -162,7 +162,7 @@ private fun HomePage(modifier: Modifier, day: DailyActivity?, start: () -> Unit,
                 Column(Modifier.weight(1f)) {
                     Text(LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM")), color = Blue, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     Text("Your wellness", color = Ink, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text("A healthier day starts with small steps.", color = Color(0xFF7C899F), style = MaterialTheme.typography.bodySmall)
+                    Text("A healthier day starts with small steps.", color = Color(0xFF8C849F), style = MaterialTheme.typography.bodySmall)
                 }
                 Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 2.dp) {
                     Icon(Icons.Default.Favorite, null, tint = Blue, modifier = Modifier.padding(13.dp).size(23.dp))
@@ -170,7 +170,7 @@ private fun HomePage(modifier: Modifier, day: DailyActivity?, start: () -> Unit,
             }
         }
         item {
-            Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF1745B5))) {
+            Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF715BCB))) {
                 Box {
                     androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
                         drawCircle(Color.White.copy(alpha = .05f), radius = size.width * .42f, center = Offset(size.width, 0f))
